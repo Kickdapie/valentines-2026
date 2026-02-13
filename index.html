@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Little Something For You...</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Quicksand:wght@400;600;700&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1a0011 0%, #2d0a1e 30%, #1a0022 60%, #0d0015 100%);
+      overflow: hidden;
+      font-family: 'Quicksand', sans-serif;
+      cursor: default;
+    }
+
+    /* ── Floating hearts background ── */
+    .bg-hearts {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .bg-heart {
+      position: absolute;
+      bottom: -60px;
+      font-size: 20px;
+      opacity: 0;
+      animation: floatUp linear infinite;
+    }
+    @keyframes floatUp {
+      0%   { transform: translateY(0) rotate(0deg) scale(1); opacity: 0; }
+      10%  { opacity: 0.25; }
+      90%  { opacity: 0.15; }
+      100% { transform: translateY(-110vh) rotate(360deg) scale(0.5); opacity: 0; }
+    }
+
+    /* ── Stage container ── */
+    .stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease;
+    }
+    .stage.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ── STAGE 1: Envelope ── */
+    .envelope-wrapper {
+      perspective: 800px;
+      cursor: pointer;
+    }
+    .envelope {
+      position: relative;
+      width: 280px;
+      height: 180px;
+      background: linear-gradient(145deg, #e8567c, #d44065);
+      border-radius: 8px;
+      box-shadow: 0 20px 60px rgba(200, 50, 80, 0.4), 0 0 80px rgba(255, 100, 150, 0.15);
+      transition: transform 0.4s ease, box-shadow 0.4s ease;
+    }
+    .envelope:hover {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow: 0 30px 80px rgba(200, 50, 80, 0.5), 0 0 100px rgba(255, 100, 150, 0.25);
+    }
+    .envelope-flap {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 90px;
+      background: linear-gradient(145deg, #f06990, #e8567c);
+      clip-path: polygon(0 0, 50% 100%, 100% 0);
+      transform-origin: top center;
+      transition: transform 0.6s ease;
+      z-index: 2;
+    }
+    .envelope.opened .envelope-flap {
+      transform: rotateX(180deg);
+    }
+    .envelope-heart {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 40px;
+      z-index: 1;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.2));
+      animation: heartPulse 1.5s ease-in-out infinite;
+    }
+    @keyframes heartPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.15); }
+    }
+    .envelope-shadow {
+      position: absolute;
+      bottom: -15px;
+      left: 10%;
+      width: 80%;
+      height: 15px;
+      background: radial-gradient(ellipse, rgba(0,0,0,0.3) 0%, transparent 70%);
+    }
+    .tap-hint {
+      margin-top: 30px;
+      color: rgba(255, 180, 200, 0.7);
+      font-size: 14px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      animation: fadeInOut 2s ease-in-out infinite;
+    }
+    @keyframes fadeInOut {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    /* ── Letter rising from envelope ── */
+    .letter-pull {
+      position: absolute;
+      width: 240px;
+      height: 0;
+      background: #fff5f7;
+      border-radius: 6px 6px 0 0;
+      bottom: 50%;
+      left: 50%;
+      transform: translateX(-50%);
+      overflow: hidden;
+      transition: height 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 3;
+      box-shadow: 0 -4px 15px rgba(0,0,0,0.1);
+    }
+    .envelope.opened .letter-pull {
+      height: 120px;
+    }
+    .letter-pull-text {
+      padding: 20px 16px;
+      text-align: center;
+      color: #8B2252;
+      font-family: 'Dancing Script', cursive;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    /* ── STAGE 2: The Question ── */
+    #stage-question {
+      gap: 20px;
+      padding: 20px;
+      text-align: center;
+    }
+    .question-image {
+      font-size: 80px;
+      animation: heartPulse 1.5s ease-in-out infinite;
+      filter: drop-shadow(0 4px 20px rgba(255, 80, 120, 0.5));
+    }
+    .question-title {
+      font-family: 'Dancing Script', cursive;
+      font-size: 42px;
+      color: #ffc2d4;
+      text-shadow: 0 2px 20px rgba(255, 150, 180, 0.4);
+      line-height: 1.3;
+    }
+    .question-sub {
+      color: rgba(255, 180, 200, 0.6);
+      font-size: 15px;
+      max-width: 360px;
+      line-height: 1.6;
+    }
+    .btn-row {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      justify-content: center;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      min-height: 80px;
+      position: relative;
+    }
+    .btn-yes {
+      padding: 16px 48px;
+      font-size: 20px;
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 700;
+      border: none;
+      border-radius: 50px;
+      background: linear-gradient(135deg, #ff6b95, #ff3d6e);
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(255, 61, 110, 0.4);
+      transition: all 0.3s ease;
+      z-index: 5;
+    }
+    .btn-yes:hover {
+      transform: scale(1.08);
+      box-shadow: 0 12px 40px rgba(255, 61, 110, 0.6);
+    }
+    .btn-no {
+      padding: 14px 36px;
+      font-size: 16px;
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 600;
+      border: 2px solid rgba(255, 180, 200, 0.3);
+      border-radius: 50px;
+      background: transparent;
+      color: rgba(255, 180, 200, 0.5);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      position: relative;
+      z-index: 5;
+      user-select: none;
+    }
+    .btn-no:hover {
+      border-color: rgba(255, 180, 200, 0.5);
+      color: rgba(255, 180, 200, 0.7);
+    }
+    .dodge-message {
+      color: #ffb3c6;
+      font-size: 16px;
+      min-height: 24px;
+      font-style: italic;
+      transition: opacity 0.3s ease;
+      text-align: center;
+    }
+
+    /* ── STAGE 3: Celebration ── */
+    #stage-celebrate {
+      gap: 10px;
+      text-align: center;
+    }
+    .celebrate-emoji {
+      font-size: 100px;
+      animation: celebrateBounce 0.6s ease infinite alternate;
+    }
+    @keyframes celebrateBounce {
+      from { transform: translateY(0) rotate(-5deg); }
+      to   { transform: translateY(-20px) rotate(5deg); }
+    }
+    .celebrate-title {
+      font-family: 'Dancing Script', cursive;
+      font-size: 52px;
+      background: linear-gradient(135deg, #ffc2d4, #ff6b95, #ff3d6e, #ffc2d4);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: gradientShift 3s ease infinite;
+      text-shadow: none;
+    }
+    @keyframes gradientShift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .celebrate-sub {
+      color: rgba(255, 200, 215, 0.8);
+      font-size: 20px;
+      font-family: 'Quicksand', sans-serif;
+      max-width: 400px;
+      line-height: 1.6;
+    }
+    .celebrate-photo {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid rgba(255, 150, 180, 0.5);
+      box-shadow: 0 8px 40px rgba(255, 80, 130, 0.35), 0 0 60px rgba(255, 100, 150, 0.15);
+      opacity: 0;
+      transform: scale(0.5) rotate(-8deg);
+      animation: photoReveal 1s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s forwards;
+    }
+    @keyframes photoReveal {
+      to {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+    }
+    .celebrate-date {
+      margin-top: 10px;
+      padding: 12px 28px;
+      border: 2px solid rgba(255, 150, 180, 0.3);
+      border-radius: 50px;
+      color: #ffb3c6;
+      font-size: 14px;
+      letter-spacing: 1px;
+    }
+
+    /* ── Confetti canvas ── */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .envelope { width: 220px; height: 140px; }
+      .envelope-flap { height: 70px; }
+      .envelope-heart { font-size: 30px; }
+      .envelope.opened .letter-pull { height: 100px; }
+      .letter-pull { width: 190px; }
+      .letter-pull-text { font-size: 15px; padding: 14px 12px; }
+      .question-title { font-size: 32px; }
+      .question-image { font-size: 60px; }
+      .celebrate-title { font-size: 38px; }
+      .celebrate-emoji { font-size: 70px; }
+      .celebrate-photo { width: 160px; height: 160px; }
+      .btn-yes { padding: 14px 36px; font-size: 18px; }
+      .btn-no  { padding: 12px 28px; font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background floating hearts -->
+  <div class="bg-hearts" id="bgHearts"></div>
+
+  <!-- Confetti -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ── STAGE 1: Envelope ── -->
+  <div class="stage active" id="stage-envelope">
+    <div class="envelope-wrapper" id="envelopeBtn">
+      <div class="envelope" id="envelope">
+        <div class="envelope-flap"></div>
+        <div class="envelope-heart">💌</div>
+        <div class="letter-pull">
+          <div class="letter-pull-text">I have something<br>to ask you...</div>
+        </div>
+        <div class="envelope-shadow"></div>
+      </div>
+    </div>
+    <div class="tap-hint">click to open</div>
+  </div>
+
+  <!-- ── STAGE 2: The Question ── -->
+  <div class="stage" id="stage-question">
+    <div class="question-image">💗</div>
+    <h1 class="question-title">Will You Be<br>My Valentine?</h1>
+    <p class="question-sub">I promise it'll be full of love, laughter, and way too much chocolate.</p>
+    <div class="btn-row">
+      <button class="btn-yes" id="btnYes">Yes!</button>
+      <button class="btn-no" id="btnNo">No</button>
+    </div>
+    <div class="dodge-message" id="dodgeMsg">&nbsp;</div>
+  </div>
+
+  <!-- ── STAGE 3: Celebration ── -->
+  <div class="stage" id="stage-celebrate">
+    <img class="celebrate-photo" src="Screenshot_20250930_210735_Instagram.jpg" alt="Us" />
+    <h1 class="celebrate-title">Yaaay!</h1>
+    <p class="celebrate-sub">You just made me the happiest person in the world. Can't wait to spend Valentine's Day with you!</p>
+    <div class="celebrate-date">💕 February 14, 2026 💕</div>
+  </div>
+
+<script>
+// ── Background hearts ──
+(function createBgHearts() {
+  const container = document.getElementById('bgHearts');
+  const hearts = ['💕', '💖', '💗', '❤️', '💘', '✨', '🌸'];
+  for (let i = 0; i < 25; i++) {
+    const span = document.createElement('span');
+    span.className = 'bg-heart';
+    span.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+    span.style.left = Math.random() * 100 + '%';
+    span.style.fontSize = (12 + Math.random() * 18) + 'px';
+    span.style.animationDuration = (8 + Math.random() * 14) + 's';
+    span.style.animationDelay = (Math.random() * 12) + 's';
+    container.appendChild(span);
+  }
+})();
+
+// ── Stage management ──
+function showStage(id) {
+  document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+  setTimeout(() => document.getElementById(id).classList.add('active'), 100);
+}
+
+// ── STAGE 1: Envelope ──
+const envelope = document.getElementById('envelope');
+const envelopeBtn = document.getElementById('envelopeBtn');
+let envelopeClicked = false;
+
+envelopeBtn.addEventListener('click', () => {
+  if (envelopeClicked) return;
+  envelopeClicked = true;
+  envelope.classList.add('opened');
+  setTimeout(() => showStage('stage-question'), 1800);
+});
+
+// ── STAGE 2: The "No" button dodge game ──
+const btnYes = document.getElementById('btnYes');
+const btnNo  = document.getElementById('btnNo');
+const dodgeMsg = document.getElementById('dodgeMsg');
+let dodgeCount = 0;
+
+const dodgeMessages = [
+  "Hmmm... are you sure? 🥺",
+  "Really?? Look at this face 🥹",
+  "The button seems to be running away...",
+  "You can't catch it! Just say yes! 😄",
+  "It's getting smaller too... 👀",
+  "C'mon, you know you want to! 💕",
+  "The universe is telling you something...",
+  "Resistance is futile! 💘",
+  "I think the button agrees with me 😏",
+  "Last chance for the No button... ⏳",
+];
+
+const yesGrowMessages = [
+  "Yes!",
+  "Yes!! 💖",
+  "YES!!! 💕",
+  "YESSS!!!! 🥰",
+  "YESSSSS!!!!! 💗",
+  "SAY YES!!!!!! 💘",
+  "PLEEEEASE! 🥹💕",
+  "PRETTY PLEASE!! 💖✨",
+  "YOU KNOW YOU WANT TO! 💗💗",
+  "JUST CLICK ME ALREADY! 🥰💕💖",
+];
+
+function dodgeNoButton() {
+  dodgeCount++;
+
+  // Show a message
+  const msgIndex = Math.min(dodgeCount - 1, dodgeMessages.length - 1);
+  dodgeMsg.textContent = dodgeMessages[msgIndex];
+
+  // Grow the Yes button
+  const yesScale = 1 + dodgeCount * 0.12;
+  const yesFontGrow = 20 + dodgeCount * 2;
+  btnYes.style.transform = `scale(${Math.min(yesScale, 2.2)})`;
+  btnYes.style.fontSize = Math.min(yesFontGrow, 36) + 'px';
+  const yesTextIndex = Math.min(dodgeCount - 1, yesGrowMessages.length - 1);
+  btnYes.textContent = yesGrowMessages[yesTextIndex];
+
+  // Shrink the No button
+  const noScale = Math.max(1 - dodgeCount * 0.08, 0.3);
+  const noOpacity = Math.max(1 - dodgeCount * 0.07, 0.25);
+  btnNo.style.transform = `scale(${noScale})`;
+  btnNo.style.opacity = noOpacity;
+
+  // Move No button to a random position within viewport
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const pad = 60;
+  const randX = pad + Math.random() * (vw - pad * 2);
+  const randY = pad + Math.random() * (vh - pad * 2);
+  btnNo.style.position = 'fixed';
+  btnNo.style.left = randX + 'px';
+  btnNo.style.top = randY + 'px';
+  btnNo.style.transition = 'left 0.3s ease, top 0.3s ease, transform 0.3s ease, opacity 0.3s ease';
+
+  // After enough dodges, hide the No button entirely
+  if (dodgeCount >= 10) {
+    btnNo.style.opacity = '0';
+    btnNo.style.pointerEvents = 'none';
+    dodgeMsg.textContent = "The No button has left the chat. 👋";
+  }
+}
+
+btnNo.addEventListener('mouseenter', dodgeNoButton);
+btnNo.addEventListener('click', dodgeNoButton);
+btnNo.addEventListener('touchstart', (e) => { e.preventDefault(); dodgeNoButton(); }, { passive: false });
+
+// ── Yes button → Celebration ──
+btnYes.addEventListener('click', () => {
+  showStage('stage-celebrate');
+  launchConfetti();
+  burstHearts();
+});
+
+// ── Confetti System ──
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const pieces = [];
+  const colors = ['#ff6b95','#ff3d6e','#ffc2d4','#ffb3c6','#ff85a2','#fff','#ffd1dc','#ff69b4','#e8567c','#ff1493'];
+  const shapes = ['circle','rect','heart'];
+
+  for (let i = 0; i < 200; i++) {
+    pieces.push({
+      x: canvas.width / 2 + (Math.random() - 0.5) * 100,
+      y: canvas.height / 2,
+      vx: (Math.random() - 0.5) * 18,
+      vy: -Math.random() * 18 - 4,
+      size: 4 + Math.random() * 8,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      shape: shapes[Math.floor(Math.random() * shapes.length)],
+      rotation: Math.random() * 360,
+      rotSpeed: (Math.random() - 0.5) * 10,
+      gravity: 0.15 + Math.random() * 0.1,
+      opacity: 1,
+      decay: 0.003 + Math.random() * 0.004,
+    });
+  }
+
+  function drawHeart(ctx, x, y, size) {
+    ctx.beginPath();
+    const s = size / 2;
+    ctx.moveTo(x, y + s * 0.4);
+    ctx.bezierCurveTo(x, y - s * 0.2, x - s, y - s * 0.6, x - s, y + s * 0.1);
+    ctx.bezierCurveTo(x - s, y + s * 0.6, x, y + s * 0.9, x, y + s * 1.2);
+    ctx.bezierCurveTo(x, y + s * 0.9, x + s, y + s * 0.6, x + s, y + s * 0.1);
+    ctx.bezierCurveTo(x + s, y - s * 0.6, x, y - s * 0.2, x, y + s * 0.4);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+
+    for (const p of pieces) {
+      if (p.opacity <= 0) continue;
+      alive = true;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.gravity;
+      p.vx *= 0.99;
+      p.rotation += p.rotSpeed;
+      p.opacity -= p.decay;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rotation * Math.PI) / 180);
+      ctx.globalAlpha = Math.max(0, p.opacity);
+      ctx.fillStyle = p.color;
+
+      if (p.shape === 'circle') {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.shape === 'rect') {
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 1.5);
+      } else {
+        drawHeart(ctx, 0, 0, p.size);
+      }
+      ctx.restore();
+    }
+
+    if (alive) requestAnimationFrame(animate);
+  }
+  animate();
+
+  // Second burst after a beat
+  setTimeout(() => {
+    for (let i = 0; i < 120; i++) {
+      pieces.push({
+        x: Math.random() * canvas.width,
+        y: -20,
+        vx: (Math.random() - 0.5) * 6,
+        vy: Math.random() * 4 + 2,
+        size: 3 + Math.random() * 7,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        shape: shapes[Math.floor(Math.random() * shapes.length)],
+        rotation: Math.random() * 360,
+        rotSpeed: (Math.random() - 0.5) * 8,
+        gravity: 0.08 + Math.random() * 0.06,
+        opacity: 1,
+        decay: 0.002 + Math.random() * 0.003,
+      });
+    }
+    animate();
+  }, 800);
+}
+
+// ── Heart burst from center ──
+function burstHearts() {
+  const emojis = ['💗','💕','💖','💘','❤️','🥰','😘','💓','💞'];
+  for (let i = 0; i < 20; i++) {
+    const el = document.createElement('div');
+    el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    el.style.cssText = `
+      position: fixed;
+      left: 50%; top: 50%;
+      font-size: ${20 + Math.random() * 30}px;
+      pointer-events: none;
+      z-index: 200;
+      transition: all ${1.5 + Math.random()}s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      opacity: 1;
+    `;
+    document.body.appendChild(el);
+
+    requestAnimationFrame(() => {
+      const angle = (Math.PI * 2 * i) / 20;
+      const dist = 150 + Math.random() * 250;
+      el.style.transform = `translate(calc(-50% + ${Math.cos(angle) * dist}px), calc(-50% + ${Math.sin(angle) * dist}px)) scale(0.3)`;
+      el.style.opacity = '0';
+    });
+
+    setTimeout(() => el.remove(), 3000);
+  }
+}
+
+// ── Resize handler ──
+window.addEventListener('resize', () => {
+  const canvas = document.getElementById('confetti-canvas');
+  if (canvas) {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+});
+</script>
+</body>
+</html>
